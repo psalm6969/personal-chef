@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Персональный повар",
+    "slug": "personal-chef",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "app.personalchef.mobile" },
+    "android": { "package": "app.personalchef.mobile" }
+  }
+}

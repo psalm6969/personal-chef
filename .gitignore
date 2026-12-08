@@ -4,3 +4,20 @@ node_modules/
 dist/
 .env*
 !.env.example
+
+# Local data, caches and provider credential exports
+/data/
+/coverage/
+__pycache__/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite*-wal
+*.sqlite*-shm
+*.db-wal
+*.db-shm
+*.pem
+*.key
+*.p12
+*.pfx

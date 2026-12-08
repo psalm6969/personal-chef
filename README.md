@@ -1,52 +1,60 @@
-# Персональный повар
+# Personal Chef
 
-Мобильный проект для Android и iOS на Expo SDK 58. Настройки, меню, избранное и отметки в покупках сохраняются локально на телефоне. Для генерации через ИИ используется отдельный API.
+**Status: Work in progress / prototype.** Personal Chef is a Russian-language meal planner for Android and iOS. It builds menus around food preferences, portions, cooking time and available equipment, and keeps the resulting plans and shopping checklists on the device.
 
-## Запуск деморежима
+## Features
 
-На компьютере с Node.js 22.13 или новее:
+- Create a meal plan from bundled recipes in demo mode. Choose a planning period, replace dishes, and mark shopping items as bought.
+- Save recipes and food preferences locally. Reopen saved plans and favorites offline.
+- Optionally request recipes from a Node.js API with GigaChat or an OpenAI-compatible provider. The server can use a local recipe catalog when those data files are supplied.
 
-```powershell
-npm.cmd ci
-npm.cmd start
+## Screenshot
+
+Expo web preview in a mobile viewport, using bundled demo recipes.
+
+<img src="docs/screenshots/demo-menu.png" alt="Generated demo menu in Personal Chef" width="360">
+
+## Architecture
+
+The Expo app handles interaction, calendar logic and preferences. AsyncStorage persists client state. Demo mode uses bundled recipes and the same filtering rules used elsewhere in the application. AI mode sends selected preferences, constraints, recent meal names and user input to the configured API. Zod validates request and response shapes used by the backend.
+
+```mermaid
+flowchart LR
+    UI[Expo and React Native screens] <--> Local[(AsyncStorage)]
+    UI --> Planner[Meal planner]
+    Planner --> Demo[Bundled recipes]
+    Planner --> API[Node.js generation API]
+    API --> Schema[Zod validation]
+    API --> Catalog[Optional local recipe sources]
+    API --> LLM[GigaChat or OpenAI-compatible provider]
 ```
 
-Откройте проект с телефона в Expo Go с поддержкой SDK 58 или в development build. После обновления SDK остановите старый сервер Expo и запустите свежий через npm.cmd start -- --clear. В приложении откройте **Профиль → Включить деморежим**, затем **Меню → Составить меню**. В деморежиме используется небольшой набор встроенных рецептов. Свободные пожелания и уточнения обрабатывает ИИ в основном режиме.
+## Project layout
 
-## Запуск с GigaChat
+- `App.js` wires screens, navigation and local state.
+- `src/` contains the screens, date handling, planner logic and demo recipes.
+- `server.mjs` exposes `/health` and `/generate`.
+- `gigachat.mjs` handles GigaChat authentication and generation calls.
+- `recipe-catalog.mjs` loads and filters optional datasets.
+- `planner.test.mjs` contains the automated tests.
 
-1. Откройте [Sber Studio](https://developers.sber.ru/studio/), создайте проект GigaChat API и получите Authorization Key в настройках API.
-2. Если `.env` ещё отсутствует, скопируйте `.env.example` в `.env`. Укажите `CHEF_AI_PROVIDER=gigachat`, вставьте ключ в `GIGACHAT_CREDENTIALS`. Для проекта физлица используйте `GIGACHAT_API_PERS`. По умолчанию выбрана модель `GigaChat-2-Max`, её можно поменять в `GIGACHAT_MODEL`.
-3. Для проверки на телефоне укажите LAN-адрес компьютера и порт сервера в `EXPO_PUBLIC_CHEF_API_URL`. В `CHEF_API_HOST` укажите LAN-адрес компьютера или `0.0.0.0`. Компьютер и телефон должны быть в одной сети. Для публичного запуска требуется HTTPS-доступ к API с контролем доступа.
-4. Запустите `npm.cmd run api` в отдельном терминале. Перезапустите Expo после настройки адреса. В приложении отключите деморежим и попробуйте генерацию на один день.
+## Try the local demo
 
-Сервер получает и обновляет токен доступа автоматически. Публичные сертификаты Минцифры в `certs/` используются только для HTTPS-запросов GigaChat. [Документация Сбера о сертификатах](https://developers.sber.ru/docs/ru/gigachat/certificates)
+Install Node.js 22.13 or newer and use Expo Go compatible with SDK 58 or an Expo development build.
 
-Для другого провайдера с поддержкой схем OpenAI укажите `CHEF_AI_PROVIDER=openai-compatible` и заполните `CHEF_AI_BASE_URL`, `CHEF_AI_MODEL` и `CHEF_AI_API_KEY`.
-
-Режим ИИ отправляет на сервер настройки питания, пожелания и названия недавних блюд. Меню и история выбора хранятся на телефоне.
-
-## Подбор меню и профиль
-
-При первом запуске приложение предлагает отметить любимые и нелюбимые продукты, блюда и кухни. Эти списки и «Мои блюда» доступны во вкладке «Профиль». Полные рецепты можно вписать, сгенерировать, отредактировать или удалить. Сохранённые рецепты и меню открываются без интернета.
-
-В репозиторий входит встроенный демонстрационный набор. Для расширения каталога отдельные выгрузки можно поместить в data/catalog-sources. Сервер читает скачанные рецепты из `data/catalog-sources`, отбирает кандидатов по кухонной технике, времени и исключениям, затем передаёт GigaChat короткий список с ID. Для подбора используется `GIGACHAT_CATALOG_MODEL` (по умолчанию `GigaChat-2`), для нового рецепта — `GIGACHAT_MODEL`. При замене модель может подобрать другой рецепт или написать новый. Англоязычные рецепты Focus переводятся по мере выбора. Готовые переводы в памяти сервера используются повторно. При недоступности перевода рецепт открывается на английском.
-
-- [UniTools World Recipes](https://theunitools.com/ru/data), CC BY-SA 4.0.
-- [Focus Recipes](https://focusathletics.app/en/recipes/dataset), CC BY 4.0.
-- [Кулинарная книга Викиучебника](https://ru.wikibooks.org/wiki/Викиучебник:Кулинарная_книга), CC BY-SA. Для импортированных записей сохраняются ссылки на редакции страниц.
-
-Каталог содержит данные для планировщика. Для импорта локальной подборки Викиучебника положите wikibooks-source.json в data/catalog-sources. Полная выгрузка ограничена Wikimedia, поэтому каталог использует только рецепты из этой подборки с подходящей структурой, порциями и временем. Для повторного извлечения запустите `python scripts/import-wikibooks.py`. Кухонная техника для каталогов определяется по тексту приготовления.
-
-## Проверки
-
-```powershell
-npm.cmd run check
-npx.cmd expo export --platform all
+```sh
+npm ci
+npm start
 ```
 
-Экспорт проверяет сборку мобильных JavaScript-пакетов. Для проверки интерфейса и сохранения данных на устройстве откройте проект на Android и iOS.
+Complete onboarding, then open **Профиль** (Profile) and enable **Включить деморежим** (Enable demo mode). Under **Меню** (Menu), select **Составить меню** (Build menu). For a first run, leave the default week and cooking preferences. Open a recipe or mark an ingredient on the shopping screen. The demo requires no API server or credentials.
 
-## Источник данных для подсказок
+For optional provider configuration, copy `.env.example` to `.env`, configure the server-side provider and run `npm run api`. The API binds to loopback by default. For a phone on your development LAN, configure the host binding and the matching public app URL. Environment variables prefixed with `EXPO_PUBLIC_` are included in the client bundle. Keep all credentials server-side. See the [Russian guide](README.ru.md) for setup details and source attribution.
 
-Русскоязычные названия и синонимы ингредиентов извлечены из [таксономии Open Food Facts](https://github.com/openfoodfacts/openfoodfacts-server/blob/main/taxonomies/food/ingredients.txt). Производный набор см. в файле [src/ingredients-ru.json](src/ingredients-ru.json). Данные Open Food Facts доступны по [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [условия использования Open Food Facts](https://world.openfoodfacts.org/data).
+## Verification
+
+Run `npm run check` for the Node test suite and `npx expo export --platform all` to export the mobile bundles. For this portfolio update, a clean `npm ci` and the Android and iOS bundle exports completed. The web preview generated a seven-day plan with the bundled demo recipes. Automated tests and on-device checks were skipped. The dependency audit reported zero high or critical findings and three moderate findings in the Expo dependency chain.
+
+## Limitations and roadmap
+
+The demo has a small built-in recipe set. The optional catalog datasets are separate from the public checkout. The development API requires authentication, rate limiting and HTTPS before public deployment. Device behavior and live provider responses require independent verification. Planned features include pinned meals, planning from ingredients on hand and a consolidated shopping list across meals.
